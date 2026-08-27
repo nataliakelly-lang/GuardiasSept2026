@@ -1,0 +1,611 @@
+<!-- Full Koltin Guardias web app — drop into GAS HtmlService or open in browser -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guardias Koltin — Septiembre 2026</title>
+<style>
+/* ─── KOLTIN BRAND TOKENS ──────────────────────────────── */
+:root{
+  --verde-opaco:  #203D2D;
+  --tinta-verde:  #237A4A;
+  --verde-oscuro: #0F2913;
+  --lima:         #A6EF34;
+  --amarillo:     #ECF86E;
+  --gris:         #E5E5E5;
+  --beige:        #F7F6F0;
+  --blanco:       #FFFFFF;
+  --negro:        #111111;
+
+  --cdmx-bg:  var(--verde-opaco);
+  --gdl-bg:   var(--tinta-verde);
+  --sf-bg:    var(--tinta-verde);
+  --sat-bg:   var(--lima);
+  --qro-bg:   var(--amarillo);
+
+  --row-a: var(--beige);
+  --row-b: var(--blanco);
+
+  --font: 'Inter','Helvetica Neue',Arial,sans-serif;
+  --radius: 6px;
+  --shadow: 0 2px 8px rgba(15,41,19,.12);
+}
+
+/* ─── RESET & BASE ─────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;background:var(--beige)}
+body{font-family:var(--font);color:var(--negro);min-height:100vh}
+
+/* ─── TOPBAR ───────────────────────────────────────────── */
+#topbar{
+  background:var(--verde-oscuro);
+  color:var(--lima);
+  padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  box-shadow:var(--shadow);
+}
+#topbar h1{font-size:1.1rem;font-weight:700;letter-spacing:.04em}
+#topbar span{font-size:.78rem;color:rgba(166,239,52,.65);font-weight:500}
+#print-btn{
+  background:var(--lima);color:var(--verde-oscuro);
+  border:none;border-radius:var(--radius);
+  padding:6px 16px;font-size:.82rem;font-weight:700;
+  cursor:pointer;letter-spacing:.02em;transition:opacity .15s;
+}
+#print-btn:hover{opacity:.85}
+
+/* ─── WEEK TABS ────────────────────────────────────────── */
+#tabs{
+  display:flex;gap:6px;padding:14px 20px 0;
+  overflow-x:auto;background:var(--beige);
+  border-bottom:2px solid var(--gris);
+  position:sticky;top:52px;z-index:90;
+}
+.tab{
+  padding:7px 18px;border-radius:var(--radius) var(--radius) 0 0;
+  border:none;background:var(--gris);color:var(--verde-opaco);
+  font-family:var(--font);font-size:.82rem;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:background .15s,color .15s;
+}
+.tab.active,.tab:hover{background:var(--tinta-verde);color:var(--lima)}
+
+/* ─── MAIN CONTAINER ───────────────────────────────────── */
+#main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+
+/* ─── INFO CARD ────────────────────────────────────────── */
+#info{
+  background:var(--verde-oscuro);color:var(--blanco);
+  border-radius:var(--radius);padding:18px 24px;margin-bottom:20px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+#info h2{font-size:.88rem;color:var(--lima);font-weight:700;
+  text-transform:uppercase;letter-spacing:.08em;grid-column:1/-1;margin-bottom:4px}
+.info-item{font-size:.8rem;line-height:1.6;color:rgba(255,255,255,.82)}
+.info-item strong{color:var(--lima);display:block;font-size:.72rem;
+  text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+@media(max-width:600px){#info{grid-template-columns:1fr}}
+
+/* ─── WEEK PANEL ───────────────────────────────────────── */
+.week-panel{display:none}
+.week-panel.active{display:block}
+
+/* ─── SECTION CARD ─────────────────────────────────────── */
+.section-card{
+  background:var(--blanco);border-radius:var(--radius);
+  box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;
+}
+.section-header{
+  padding:10px 16px;font-size:.82rem;font-weight:700;
+  color:var(--blanco);letter-spacing:.04em;
+  display:flex;align-items:center;gap:8px;
+}
+.section-header.lima-text{color:var(--lima)}
+
+/* ─── SCHEDULE TABLE ───────────────────────────────────── */
+.sched-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sched-table th{
+  padding:8px 10px;font-size:.75rem;font-weight:700;
+  text-align:center;letter-spacing:.03em;color:var(--blanco);
+  border-right:1px solid rgba(255,255,255,.18);
+}
+.sched-table th:last-child{border-right:none}
+.sched-table td{
+  padding:6px 8px;font-size:.78rem;vertical-align:top;
+  border-right:1px solid var(--gris);border-bottom:1px solid var(--gris);
+  line-height:1.55;color:var(--verde-oscuro);
+}
+.sched-table td:last-child{border-right:none}
+.sched-table tr:last-child td{border-bottom:none}
+.name-cell{display:block;padding:3px 0;}
+.row-a{background:var(--beige)}
+.row-b{background:var(--blanco)}
+
+/* Sat column */
+.sat-head{background:var(--lima)!important;color:var(--verde-oscuro)!important}
+.sat-cell{background:#f0fcda}
+
+/* ─── SUBSECTION ROW ───────────────────────────────────── */
+.sub-row{
+  display:grid;gap:14px;margin-top:14px;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+}
+
+/* ─── CONTEO TABLE ─────────────────────────────────────── */
+.conteo-grid{
+  display:grid;gap:14px;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  margin-top:16px;
+}
+.conteo-card{background:var(--blanco);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden}
+.conteo-header{padding:8px 14px;font-size:.82rem;font-weight:700;color:var(--blanco)}
+.conteo-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:5px 14px;font-size:.8rem;
+}
+.conteo-row:nth-child(odd){background:var(--beige)}
+.conteo-days{font-weight:700;color:var(--tinta-verde)}
+.conteo-pct{color:var(--verde-opaco);font-size:.72rem}
+
+/* ─── BOTTOM TABS ──────────────────────────────────────── */
+#bottom-tabs{
+  display:flex;gap:6px;padding:20px 16px 0;
+  max-width:1200px;margin:0 auto;
+}
+.btab{padding:6px 16px;border-radius:var(--radius) var(--radius) 0 0;
+  border:none;background:var(--gris);color:var(--verde-opaco);
+  font-size:.8rem;font-weight:600;cursor:pointer;font-family:var(--font)}
+.btab.active,.btab:hover{background:var(--verde-oscuro);color:var(--lima)}
+
+/* ─── PRINT ────────────────────────────────────────────── */
+@media print{
+  #topbar,#tabs,#bottom-tabs,#print-btn{display:none}
+  .week-panel{display:block!important}
+  .section-card{break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div>
+    <h1>KOLTIN — GUARDIAS SEPTIEMBRE 2026</h1>
+    <span>10 guías/día · CDMX &nbsp;|&nbsp; GDL 3/día &nbsp;|&nbsp; SF 1/día</span>
+  </div>
+  <button id="print-btn" onclick="window.print()">🖨 Imprimir</button>
+</div>
+
+<div id="tabs"></div>
+<div id="main">
+  <div id="info">
+    <h2>📋 Información general</h2>
+    <div class="info-item"><strong>Horario</strong>9:00 AM – 6:00 PM · 1 hr comida</div>
+    <div class="info-item"><strong>Cambios de guardia</strong>No aplican. Avisar a Nat o Alee.</div>
+    <div class="info-item"><strong>Días sin guardia</strong>Bloquea tu calendario como Home Office 9–6 PM</div>
+    <div class="info-item"><strong>Puntualidad</strong>Fundamental. Imprevistos → avisa de inmediato</div>
+  </div>
+  <div id="weeks"></div>
+</div>
+
+<div id="bottom-tabs">
+  <button class="btab active" onclick="showSection('weeks','conteo')">📅 Semanas</button>
+  <button class="btab" onclick="showSection('conteo','weeks')">📊 Conteo</button>
+</div>
+<div id="main-conteo" style="display:none;max-width:1200px;margin:0 auto;padding:16px">
+  <div class="conteo-grid" id="conteo-grid"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATOS
+// ═══════════════════════════════════════════════════════
+const AÑO=2026, MES=9, MES_N="Septiembre";
+const PD_CDMX=10, PD_GDL=3, PD_SF=1;
+
+const CDMX_REG=[
+  "Adela Burgueño","Andrea Cano","Andrés Martínez","Daniel Bojórquez",
+  "Diego Martínez","Edgar Torres","Eduardo Martínez","Ivonne Hernández",
+  "Julio Merino","Karla Pérez","Maricruz Medrano","Melisa Lopez",
+  "Nikita Álvarez","Yasmín Ramírez","Salvador Solis",
+  "Uriel Solano","Rodrigo Reyes","Yahir Garza","Frida Cruz",
+  "Jennie Jiménez","Anahí Cruz","Gabriela Ávila","Edgar Quini",
+  "Aylin Tafoya","Shanty Echeverria","Mitzy Cruz"
+];
+const CDMX_1PW=[
+  "Ana Luisa Pérez","Andrea Morales","Cecilia Velarde","Paulina Esquivel",
+  "Diego Oseguera","Edgar Tepexicuapa","Giovanni Aranda"
+];
+const GDL_POOL=["América Sánchez","Enrique Melchor","Moisés Lara","Osmar González",
+                "Alejandro Orozco","Lluvia Puente","Victor Muñoz"];
+const SF_POOL=["Andrea Corralejo","Edgar Hernández","Eduardo Flores","Susana Esqueda"];
+const FORANEOS_2S=["Anahí Cruces","Andrea Pineda","Anel Navarrete","Brenda González",
+  "Daniela Rojas","Gustavo Sánchez","Katya Conde","Maria del Carmen Ramirez",
+  "Marla Corzo","Rosa Garcia","Sergio Jiménez","Tatiana Laredo"];
+const FORANEOS_1S=["Hugo Aranda","Mayra Matias","Sandra Anacoreta"];
+
+
+const BLOCKED={
+  "Ana Luisa Pérez": [21,22,23,24,25,28,29,30],
+  "Andrea Morales":  [7,8,9,10,11,14],
+  "Adela Burgueño":  [11,18],
+  "Cecilia Velarde": [4,18,25],
+};
+const VIE_FORCED={4:"Adela Burgueño",11:"Cecilia Velarde",18:"Andrea Morales",25:"Adela Burgueño"};
+const NO_JUNTOS=[["Ana Luisa Pérez","Nikita Álvarez"],["Julio Merino","Karla Pérez"],["Paulina Esquivel","Adela Burgueño"],["Paulina Esquivel","Andrea Morales"],["Paulina Esquivel","Cecilia Velarde"]];
+const ANA_AVOID=["MAR","JUE"];
+const SEP29_EXTRA_COUNT=3;
+const SEP30_ALL_CDMX=true;
+
+
+// Targets — regulares PAREJOS en 7
+const CDMX_T={};
+CDMX_REG.forEach(p=>{CDMX_T[p]=7;});
+CDMX_1PW.forEach(p=>{
+  CDMX_T[p]=p==="Andrea Morales"?8:p==="Paulina Esquivel"?5:p==="Ana Luisa Pérez"?3:3;
+});
+const GDL_T={};
+GDL_POOL.forEach((p,i)=>{GDL_T[p]=i<3?10:9;});
+const SF_T={"Andrea Corralejo":6,"Edgar Hernández":6,"Eduardo Flores":5,"Susana Esqueda":5};
+const SF_WCAP={"Andrea Corralejo":2,"Edgar Hernández":2,"Eduardo Flores":2,"Susana Esqueda":2};
+
+// ═══════════════════════════════════════════════════════
+//  CALENDARIO
+// ═══════════════════════════════════════════════════════
+function buildCalendar(){
+  const DOW={1:"LUN",2:"MAR",3:"MIÉ",4:"JUE",5:"VIE"};
+  const workDays=[], sats=[];
+  let d=new Date(AÑO,MES-1,1);
+  while(d.getMonth()===MES-1){
+    const day=d.getDate(), dow=d.getDay();
+    if(dow===6) sats.push(day);
+    else if(dow!==0) workDays.push({d:day,lbl:DOW[dow]});
+    d.setDate(d.getDate()+1);
+  }
+  const byMon={};
+  workDays.forEach(({d,lbl})=>{
+    const dt=new Date(AÑO,MES-1,d);
+    const mon=d-((dt.getDay()+6)%7);
+    (byMon[mon]=byMon[mon]||[]).push({d,lbl});
+  });
+  const mnAbr=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"][MES-1];
+  return Object.keys(byMon).map(Number).sort((a,b)=>a-b).map((mon,wi)=>{
+    const days=byMon[mon].sort((a,b)=>a.d-b.d);
+    const f=days[0].d, l=days[days.length-1].d;
+    const sat=sats.find(s=>{
+      const dt=new Date(AÑO,MES-1,s);
+      return s-((dt.getDay()+6)%7)===mon;
+    })||null;
+    return {label:`Semana ${wi+1}: ${f}–${l} ${mnAbr}`,days,sat,wi};
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  GREEDY
+// ═══════════════════════════════════════════════════════
+function stableKey(value){
+  let h=2166136261;
+  const s=String(value);
+  for(let i=0;i<s.length;i++){
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h,16777619);
+  }
+  return h >>> 0;
+}
+
+function shuffle(arr){
+  // Orden estable: NO cambia al refrescar la página.
+  return [...arr].sort((a,b)=>{
+    const ka=stableKey(a), kb=stableKey(b);
+    return ka===kb ? String(a).localeCompare(String(b)) : ka-kb;
+  });
+}
+
+function buildSchedule(targets,weeks,weeklyCap,perDay,constraintFn,blocked,forced){
+  blocked=blocked||{}; forced=forced||{};
+  const rem={...targets}, sched={}, wkUse={}, lastWorked={};
+  const allDays=[];
+  weeks.forEach(({days,wi})=>{
+    wkUse[wi]={};
+    days.forEach(({d,lbl})=>{sched[d]=[]; allDays.push({d,lbl,wi});});
+  });
+  Object.keys(targets).forEach(p=>{lastWorked[p]=-99;});
+
+  Object.entries(forced).forEach(([ds,person])=>{
+    const d=parseInt(ds);
+    if(sched[d]!==undefined && !sched[d].includes(person)){
+      sched[d].push(person);
+      const e=allDays.find(x=>x.d===d);
+      if(e) wkUse[e.wi][person]=(wkUse[e.wi][person]||0)+1;
+      if(rem[person]!==undefined) rem[person]--;
+      lastWorked[person]=allDays.findIndex(x=>x.d===d);
+    }
+  });
+
+  allDays.forEach(({d,lbl,wi},idx)=>{
+    if((sched[d]||[]).length>=perDay) return;
+    let cands=Object.keys(rem).filter(p=>{
+      if(rem[p]<=0||sched[d].includes(p)) return false;
+      if((blocked[p]||[]).includes(d)) return false;
+      if((wkUse[wi][p]||0)>=(weeklyCap[p]||99)) return false;
+      return true;
+    });
+    cands=shuffle(cands).sort((a,b)=>{
+      const fA=allDays.slice(idx).filter(x=>!(blocked[a]||[]).includes(x.d)).length;
+      const fB=allDays.slice(idx).filter(x=>!(blocked[b]||[]).includes(x.d)).length;
+      const uA=-rem[a]/Math.max(fA,1), uB=-rem[b]/Math.max(fB,1);
+      const gA=-(idx-lastWorked[a]), gB=-(idx-lastWorked[b]);
+      return Math.abs(uA-uB)>0.001?uA-uB:gA-gB;
+    });
+    for(const p of cands){
+      if(sched[d].length>=perDay) break;
+      if(constraintFn&&!constraintFn(p,d,lbl,sched[d],wkUse[wi])) continue;
+      sched[d].push(p);
+      wkUse[wi][p]=(wkUse[wi][p]||0)+1;
+      rem[p]--;
+      lastWorked[p]=idx;
+    }
+  });
+  return sched;
+}
+
+function cdmxConstraint(p,d,lbl,cur,wk){
+  if((BLOCKED[p]||[]).includes(d)) return false;
+  if(p==="Ana Luisa Pérez"&&ANA_AVOID.includes(lbl)) return false;
+  for(const [a,b] of NO_JUNTOS){
+    if(p===a&&cur.includes(b)) return false;
+    if(p===b&&cur.includes(a)) return false;
+  }
+  return true;
+}
+
+function buildSaturdays(satDates){
+  const sched={};
+  satDates.forEach(s=>{sched[s]=[];});
+  const sh2=shuffle([...FORANEOS_2S]);
+  sh2.forEach((p,i)=>{
+    const s1=satDates[i%satDates.length], s2=satDates[(i+2)%satDates.length];
+    sched[s1].push(p);
+    if(s2!==s1) sched[s2].push(p);
+    else sched[satDates[(i+1)%satDates.length]].push(p);
+  });
+  FORANEOS_1S.forEach((p,i)=>{sched[satDates[i%satDates.length]].push(p);});
+  if(satDates.length>=2){
+    sched[satDates[0]].push("Diego Oseguera");
+    sched[satDates[2%satDates.length]].push("Diego Oseguera");
+    sched[satDates[1]].push("Edgar Tepexicuapa");
+    sched[satDates[3%satDates.length]].push("Edgar Tepexicuapa");
+    sched[satDates[0]].push("Giovanni Aranda");
+    sched[satDates[2%satDates.length]].push("Cecilia Velarde");
+    // Foráneos integrados sin distinción por ciudad
+    sched[satDates[0]].push("Paola Marquez");
+    sched[satDates[2%satDates.length]].push("Paola Marquez");
+    sched[satDates[1]].push("Belen Botello");
+    sched[satDates[3%satDates.length]].push("Belen Botello");
+    sched[satDates[0]].push("Aketzalli Vidaurri");
+    if(satDates.length>2) sched[satDates[2]].push("Aketzalli Vidaurri");
+  }
+  satDates.forEach(s=>{sched[s]=[...new Set(sched[s])].sort();});
+  return {satForan:sched};
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════
+function makeTable(days,sched,bg,hasSat,satForan,satNum,rowLt){
+  const cols=days.length+(hasSat?1:0);
+  // Find max names per day
+  let maxN=hasSat?(satForan[satNum]||[]).length:0;
+  days.forEach(({d})=>{maxN=Math.max(maxN,(sched[d]||[]).length);});
+
+  let h=`<table class="sched-table"><thead><tr>`;
+  days.forEach(({d,lbl})=>{
+    h+=`<th style="background:${bg}">${lbl}&nbsp;${d}</th>`;
+  });
+  if(hasSat) h+=`<th class="sat-head">SÁB&nbsp;${satNum}</th>`;
+  h+=`</tr></thead><tbody>`;
+
+  for(let i=0;i<maxN;i++){
+    const rowBg=i%2===0?"var(--row-a)":"var(--row-b)";
+    h+=`<tr>`;
+    days.forEach(({d})=>{
+      const n=(sched[d]||[])[i]||"";
+      h+=`<td style="background:${rowBg}">${n}</td>`;
+    });
+    if(hasSat){
+      const sn=(satForan[satNum]||[])[i]||"";
+      h+=`<td class="sat-cell">${sn}</td>`;
+    }
+    h+=`</tr>`;
+  }
+
+  h+=`</tbody></table>`;
+  return h;
+}
+
+function makeSection(title,bg,content){
+  const limaText=bg==='#0F2913'||bg==='#203D2D'?'class="section-header lima-text"':'';
+  return `<div class="section-card">
+    <div class="section-header" style="background:${bg}" ${limaText}>${title}</div>
+    ${content}
+  </div>`;
+}
+
+function renderWeek(wk, cdmxS, sfS, gdlS, satForan){
+  const {days, sat, label} = wk;
+  const hasSat=sat!==null;
+
+  // CDMX
+  let html=makeSection(
+    `🏙️ GUARDIAS CDMX — ${MES_N} ${AÑO}`,
+    '#203D2D',
+    makeTable(days,cdmxS,'#203D2D',hasSat,satForan,sat,'#EEF2FF')
+  );
+
+  // Subsections row
+  html+=`<div class="sub-row">`;
+
+  // SF
+  const sfTableDays=days.map(({d,lbl})=>{
+    const raw=sfS[d]||"";
+    const names=Array.isArray(raw)?raw:(raw?[raw]:[]);
+    return {d,lbl,names};
+  });
+  const sfMax=Math.max(1,...sfTableDays.map(x=>x.names.length));
+  let sfHtml=`<table class="sched-table"><thead><tr>`;
+  days.forEach(({d,lbl})=>{sfHtml+=`<th style="background:var(--sf-bg)">${lbl}&nbsp;${d}</th>`;});
+  sfHtml+=`</tr></thead><tbody>`;
+  for(let i=0;i<sfMax;i++){
+    const bg=i%2===0?"var(--row-a)":"var(--row-b)";
+    sfTableDays.forEach(({names})=>{sfHtml+=`<td style="background:${bg}">${names[i]||""}</td>`;});
+    sfHtml+=`</tr>`;
+    if(i<sfMax-1) sfHtml+=`<tr>`;
+  }
+  sfHtml+=`</tbody></table>`;
+  html+=makeSection("🏬 SANTA FE", "#237A4A", sfHtml);
+
+  // GDL
+  const gdlMax=Math.max(...days.map(({d})=>(gdlS[d]||[]).length));
+  let gdlHtml=`<table class="sched-table"><thead><tr>`;
+  days.forEach(({d,lbl})=>{gdlHtml+=`<th style="background:var(--gdl-bg)">${lbl}&nbsp;${d}</th>`;});
+  gdlHtml+=`</tr></thead><tbody>`;
+  for(let i=0;i<gdlMax;i++){
+    const bg=i%2===0?"var(--row-a)":"var(--row-b)";
+    gdlHtml+=`<tr>`;
+    days.forEach(({d})=>{gdlHtml+=`<td style="background:${bg}">${(gdlS[d]||[])[i]||""}</td>`;});
+    gdlHtml+=`</tr>`;
+  }
+  gdlHtml+=`</tbody></table>`;
+  html+=makeSection("🌇 GDL", "#237A4A", gdlHtml);
+
+  // Puebla
+  html+=`</div>`;
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+function init(){
+  const weeks=buildCalendar();
+  const allWd=weeks.flatMap(wk=>wk.days);
+  const satDates=weeks.map(w=>w.sat).filter(s=>s!==null);
+
+  // Build CDMX
+  const cdmxWcap={};
+  CDMX_REG.forEach(p=>{cdmxWcap[p]=2;});
+  CDMX_1PW.forEach(p=>{cdmxWcap[p]=p==="Andrea Morales"?2:1;});
+  const forcedCdmx={};
+  Object.entries(VIE_FORCED).forEach(([d,p])=>{forcedCdmx[d]=p;});
+  const cdmxS=buildSchedule(CDMX_T,weeks,cdmxWcap,PD_CDMX,cdmxConstraint,BLOCKED,forcedCdmx);
+  // Excepciones de cierre de mes:
+  // 29 Sep: completar 10 guías CDMX si faltan lugares.
+  if(cdmxS[29]){
+    const allCdmx=[...CDMX_REG,...CDMX_1PW];
+    const current=new Set(cdmxS[29]);
+    const counts={};
+    Object.values(cdmxS).forEach(arr=>(arr||[]).forEach(p=>counts[p]=(counts[p]||0)+1));
+    const candidates=allCdmx
+      .filter(p=>!current.has(p) && !(BLOCKED[p]||[]).includes(29))
+      .sort((a,b)=>(counts[a]||0)-(counts[b]||0));
+    while(cdmxS[29].length<PD_CDMX && candidates.length){
+      cdmxS[29].push(candidates.shift());
+    }
+  }
+
+  // 30 Sep: todos los guías de CDMX, Santa Fe y GDL van a la oficina.
+  if(SEP30_ALL_CDMX && cdmxS[30]!==undefined){
+    cdmxS[30]=[...new Set([...CDMX_REG,...CDMX_1PW])].sort();
+  }
+
+
+  // GDL
+  const gdlWcap=Object.fromEntries(GDL_POOL.map(p=>[p,3]));
+  const gdlS=buildSchedule(GDL_T,weeks,gdlWcap,PD_GDL,null,{},{});
+
+  // SF
+  const sfRaw=buildSchedule(SF_T,weeks,SF_WCAP,PD_SF,null,{},{});
+  const sfS=Object.fromEntries(allWd.map(({d})=>[d,(sfRaw[d]||[])[0]||""]));
+  // Excepción 30 Sep para todas las sedes:
+  // GDL: todo el pool asiste.
+  if(gdlS[30]!==undefined){
+    gdlS[30]=[...GDL_POOL].sort();
+  }
+  // Santa Fe: todo el pool asiste.
+  if(sfS[30]!==undefined){
+    sfS[30]=[...SF_POOL].sort();
+  }
+
+
+  // Sats
+  const {satForan}=buildSaturdays(satDates);
+
+  // Render tabs
+  const tabsEl=document.getElementById("tabs");
+  const weeksEl=document.getElementById("weeks");
+  weeks.forEach((wk,wi)=>{
+    // Tab
+    const t=document.createElement("button");
+    t.className="tab"+(wi===0?" active":"");
+    t.textContent=wk.label;
+    t.onclick=()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      document.querySelectorAll(".week-panel").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active");
+      document.getElementById("wp"+wi).classList.add("active");
+    };
+    tabsEl.appendChild(t);
+
+    // Panel
+    const p=document.createElement("div");
+    p.className="week-panel"+(wi===0?" active":"");
+    p.id="wp"+wi;
+    p.innerHTML=renderWeek(wk,cdmxS,sfS,gdlS,satForan);
+    weeksEl.appendChild(p);
+  });
+
+  // Conteo
+  const ac={},ag={},asf={},asat={};
+  allWd.forEach(({d})=>{
+    (cdmxS[d]||[]).forEach(p=>{ac[p]=(ac[p]||0)+1;});
+    (gdlS[d]||[]).forEach(p=>{ag[p]=(ag[p]||0)+1;});
+    if(sfS[d]){
+      const sfNames=Array.isArray(sfS[d])?sfS[d]:[sfS[d]];
+      sfNames.forEach(p=>{asf[p]=(asf[p]||0)+1;});
+    }
+  });
+  satDates.forEach(d=>{
+    (satForan[d]||[]).forEach(p=>{asat[p]=(asat[p]||0)+1;});
+  });
+  const total=allWd.length;
+  const totalSats=satDates.length;
+  const cEl=document.getElementById("conteo-grid");
+  [
+    {t:"🏙 CDMX",bg:"#203D2D",data:ac,den:total},
+    {t:"🌇 GDL",bg:"#237A4A",data:ag,den:total},
+    {t:"🏬 SF",bg:"#237A4A",data:asf,den:total},
+    {t:"SÁBADOS",bg:"#0F2913",data:asat,den:totalSats},
+  ].forEach(({t,bg,data,den})=>{
+    let h=`<div class="conteo-card"><div class="conteo-header" style="background:${bg}">${t}</div>`;
+    Object.entries(data).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).forEach(([p,cnt])=>{
+      h+=`<div class="conteo-row"><span>${p}</span>
+        <span><b class="conteo-days">${cnt}</b>
+        <span class="conteo-pct"> (${Math.round(cnt/den*100)}%)</span></span></div>`;
+    });
+    h+=`</div>`;
+    cEl.insertAdjacentHTML("beforeend",h);
+  });
+}
+
+function showSection(show,hide){
+  document.getElementById("main").style.display=show==="weeks"?"block":"none";
+  document.getElementById("main-conteo").style.display=show==="conteo"?"block":"none";
+  document.querySelectorAll(".btab").forEach(b=>b.classList.remove("active"));
+  event.target.classList.add("active");
+}
+
+init();
+</script>
+</body>
+</html>
